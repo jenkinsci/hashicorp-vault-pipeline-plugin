@@ -42,6 +42,23 @@ pipeline {
                 }
             }
         }
+        stage('vaultWrite') {
+            steps {
+                script {
+                    // An endpoint that issues a value on write, like a secrets
+                    // engine; the global engine version is 2, the path must stay as is.
+                    def rnd = vaultWrite(path: 'sys/tools/random/32', key: 'random_bytes', data: [format: 'hex'])
+                    echo "vaultWrite random length=${rnd.length()}"
+
+                    vaultWrite(path: 'secret/written', data: [user: 'writer', repos: ['a', 'b'], limits: [max: 3]])
+                    echo "vaultWrite kv1 readback user=${vault(path: 'secret/written', key: 'user', engineVersion: '1')}"
+
+                    def version = vaultWrite(path: 'kv2/written', engineVersion: '2', key: 'version', data: [api_key: 'k2'])
+                    echo "vaultWrite kv2 version=${version}"
+                    echo "vaultWrite kv2 readback api_key=${vault(path: 'kv2/written', key: 'api_key', engineVersion: '2')}"
+                }
+            }
+        }
     }
 }
 '''

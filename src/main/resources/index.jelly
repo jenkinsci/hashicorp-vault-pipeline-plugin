@@ -1,4 +1,5 @@
 <?jelly escape-by-default='true'?>
 <div>
-    Enables pulling of vault values as a pipeline step.
+    Pipeline steps for Vault: vault reads a key from a path, vaultWrite writes to a path
+    (for example to have a secrets engine issue a credential) and returns the response.
 </div>

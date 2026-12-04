@@ -79,6 +79,38 @@ pipeline {
 }
 ```
 
+##### Writing to a path: `vaultWrite`
+
+`vaultWrite` sends a write (POST) to a Vault path and returns the response
+data. Use it for secrets engines that issue a credential on write, for example
+a GitHub App token limited to some repositories with the
+[GitHub secrets engine](https://github.com/martinbaillie/vault-plugin-secrets-github):
+
+```
+def token = vaultWrite path: 'github/token', key: 'token',
+                       data: [org_name    : 'my-org',
+                              repositories: ['repo-a', 'repo-b'],
+                              permissions : [contents: 'read']]
+```
+
+| Parameter | Required | Meaning |
+|---|---|---|
+| `path` | yes | Vault path, without `/v1/` |
+| `data` | no | Map of the fields to send. Values may be strings, numbers, booleans, lists and maps; they are sent as JSON |
+| `key` | no | Return only this field of the response data. Without it, the whole response data is returned as a map |
+| `credentialsId`, `vaultUrl` | no | As for `vault`; the global configuration is used when omitted |
+| `engineVersion` | no | `1` (default): the path is used exactly as given. `2`: write a KV v2 secret (`data/` is inserted into the path and the fields are wrapped in `data`) |
+
+The default engine version differs from `vault` on purpose: with engine version
+2, a secrets engine endpoint such as `github/token` would become
+`github/data/token`.
+
+Only the path, the credentials ID and the Vault URL are logged, never the data
+or the response. The returned value is not masked: do not print it, and pass it
+on only in masked form (for example `httpRequest` with
+`customHeaders: [[name: '...', value: token, maskValue: true]]`) or through
+the Mask Passwords plugin (below).
+
 ##### Masking secrets in console output
 By default, the plugin does not hide any accidental printing of secret to console. This becomes an issue because `set -x` is set by default in pipeline, so each command with the secrets being passed in will be printed.
 
